@@ -1,225 +1,133 @@
-import { motion } from 'framer-motion';
-import { ArrowRight, Github, Linkedin, Twitter, Download, Sparkles } from 'lucide-react';
+import { motion, useReducedMotion } from 'framer-motion';
+import { ArrowRight, Download, Github, Linkedin, Mail, Sparkles, Twitter } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import portrait from '@/assets/bhanu-neon.webp';
 import PageWrapper from '@/components/PageWrapper';
 import { Button } from '@/components/ui/button';
 
+const skills = ['React', 'TypeScript', 'JavaScript', 'Firebase', 'Vite', 'HTML', 'CSS'];
+
+const socialLinks = [
+  { icon: Github, href: 'https://github.com/Bhanu99517', label: 'GitHub' },
+  { icon: Linkedin, href: 'https://www.linkedin.com/in/bhanu99517', label: 'LinkedIn' },
+  { icon: Twitter, href: 'https://x.com/bhanu99517', label: 'X (Twitter)' },
+];
+
+// Optional. Add src/assets/bhanu-cv.pdf to offer a direct download after building.
+const [cvUrl] = Object.values(
+  import.meta.glob<string>('../assets/bhanu-cv.pdf', {
+    eager: true,
+    query: '?url',
+    import: 'default',
+  }),
+);
+
 const Home = () => {
-  const skills = ['React', 'TypeScript', 'JavaScript', 'FireBase', 'Vite', 'HTML', 'CSS'];
+  const reduceMotion = useReducedMotion();
 
   return (
-    <PageWrapper>
-      <div className="container mx-auto px-4 py-12 md:py-24">
-        <div className="grid lg:grid-cols-2 gap-12 items-center min-h-[70vh]">
-          {/* Left Content */}
-          <motion.div
-            className="space-y-8"
-            initial={{ opacity: 0, x: -50 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.6 }}
-          >
-            <motion.div
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20"
-              initial={{ opacity: 0, scale: 0.8 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: 0.2 }}
-            >
-              <Sparkles className="w-4 h-4 text-primary animate-pulse" />
-              <span className="text-sm text-primary">Welcome to my portfolio</span>
-            </motion.div>
-
-            <div className="space-y-4">
-              <motion.h1
-                className="text-5xl md:text-7xl font-bold"
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.3 }}
-              >
-                Hi, I'm{' '}
-                <span className="gradient-text font-signature text-6xl md:text-8xl">
-                  Bhanu Prakash
-                </span>
-              </motion.h1>
-
-              <motion.div
-                className="flex items-center gap-2 text-xl md:text-2xl text-muted-foreground"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.4 }}
-              >
-                <span className="text-primary">&lt;</span>
-                <span className="font-code">Full Stack Developer</span>
-                <span className="text-primary">/&gt;</span>
-              </motion.div>
-
-              <motion.p
-                className="text-lg text-muted-foreground max-w-lg leading-relaxed"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.5 }}
-              >
-                Passionate about creating elegant solutions to complex problems. 
-                I build beautiful, performant, and accessible web applications 
-                with modern technologies.
-              </motion.p>
-            </div>
-
-            {/* Skills */}
-            <motion.div
-              className="flex flex-wrap gap-3"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.6 }}
-            >
-              {skills.map((skill, index) => (
-                <motion.span
-                  key={skill}
-                  className="px-4 py-2 rounded-full bg-muted text-sm font-medium text-foreground border border-border hover:border-primary hover:bg-primary/10 transition-all cursor-default"
-                  initial={{ opacity: 0, scale: 0 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ delay: 0.7 + index * 0.1 }}
-                  whileHover={{ scale: 1.05, y: -2 }}
-                >
-                  {skill}
-                </motion.span>
-              ))}
-            </motion.div>
-
-            {/* CTA Buttons */}
-            <motion.div
-              className="flex flex-wrap gap-4"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.9 }}
-            >
-              <Button asChild size="lg" className="group bg-primary text-primary-foreground hover:bg-primary/90">
-                <Link to="/projects">
-                  View Projects
-                  <ArrowRight className="ml-2 w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                </Link>
-              </Button>
-              <Button asChild variant="outline" size="lg" className="border-border hover:bg-muted">
-                <Link to="/contact">
-                  <Download className="mr-2 w-4 h-4" />
-                  Download CV
-                </Link>
-              </Button>
-            </motion.div>
-
-            {/* Social Links */}
-            <motion.div
-              className="flex gap-4 pt-4"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 1.1 }}
-            >
-              {[
-                { icon: Github, href: 'https://github.com/Bhanu99517', label: 'GitHub' },
-                { icon: Linkedin, href: 'https://www.linkedin.com/in/bhanu99517', label: 'LinkedIn' },
-                { icon: Twitter, href: 'https://x.com/bhanu99517', label: 'Twitter' },
-              ].map((social, index) => (
-                <motion.a
-                  key={social.label}
-                  href={social.href}
-                  className="p-3 rounded-xl bg-muted hover:bg-primary/10 border border-border hover:border-primary text-muted-foreground hover:text-primary transition-all"
-                  whileHover={{ scale: 1.1, y: -2 }}
-                  whileTap={{ scale: 0.95 }}
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 1.2 + index * 0.1 }}
-                  aria-label={social.label}
-                >
-                  <social.icon className="w-5 h-5" />
-                </motion.a>
-              ))}
-            </motion.div>
-          </motion.div>
-
-          {/* Right - Animated Avatar/Code Block */}
-          <motion.div
-            className="relative hidden lg:block"
-            initial={{ opacity: 0, x: 50 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.6, delay: 0.3 }}
-          >
-            <div className="relative">
-              {/* Floating code blocks */}
-              <motion.div
-                className="absolute -top-16 -left-8 p-4 rounded-xl bg-card border border-border font-code text-sm"
-                animate={{ y: [0, -10, 0] }}
-                transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
-              >
-                <span className="text-glow-magenta">const</span>{' '}
-                <span className="text-glow-cyan">developer</span>{' '}
-                <span className="text-muted-foreground">=</span>{' '}
-                <span className="text-glow-gold">"Bhanu"</span>;
-              </motion.div>
-
-              <motion.div
-                className="absolute -bottom-16 -right-4 p-4 rounded-xl bg-card border border-border font-code text-sm"
-                animate={{ y: [0, 10, 0] }}
-                transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut', delay: 1 }}
-              >
-                <span className="text-glow-magenta">function</span>{' '}
-                <span className="text-glow-cyan">buildAmazing</span>
-                <span className="text-muted-foreground">()</span>{' '}
-                <span className="text-glow-gold">{'{}'}</span>
-              </motion.div>
-
-              {/* Main visual */}
-              <motion.div
-                className="gradient-border p-8 rounded-2xl"
-                animate={{ rotate: [0, 1, -1, 0] }}
-                transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
-              >
-                <div className="bg-card rounded-xl p-8 space-y-4">
-                  {/* Terminal header */}
-                  <div className="flex items-center gap-2 pb-4 border-b border-border">
-                    <div className="w-3 h-3 rounded-full bg-destructive" />
-                    <div className="w-3 h-3 rounded-full bg-glow-gold" />
-                    <div className="w-3 h-3 rounded-full bg-glow-cyan" />
-                    <span className="ml-4 text-sm text-muted-foreground font-code">~/portfolio</span>
-                  </div>
-
-                  {/* Code content */}
-                  <div className="font-code text-sm space-y-2">
-                    <div>
-                      <span className="text-muted-foreground">$</span>{' '}
-                      <span className="text-foreground">whoami</span>
-                    </div>
-                    <motion.div
-                      className="text-primary"
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      transition={{ delay: 1.5 }}
-                    >
-                      → Full Stack Developer & Open Source Enthusiast
-                    </motion.div>
-                    <div className="pt-4">
-                      <span className="text-muted-foreground">$</span>{' '}
-                      <span className="text-foreground">skills --list</span>
-                    </div>
-                    <motion.div
-                      className="flex flex-wrap gap-2 pt-1"
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      transition={{ delay: 2 }}
-                    >
-                      {['⚛️ React', '📘 TypeScript', '🚀 Node.js'].map((skill, i) => (
-                        <span
-                          key={skill}
-                          className="px-2 py-1 rounded bg-muted text-xs"
-                        >
-                          {skill}
-                        </span>
-                      ))}
-                    </motion.div>
-                  </div>
-                </div>
-              </motion.div>
-            </div>
-          </motion.div>
+    <PageWrapper className="!min-h-0 !pt-16">
+      <div className="container mx-auto grid max-w-2xl items-center gap-4 px-4 pb-9 pt-2 sm:gap-6 sm:px-6 lg:min-h-[calc(100svh-8.5rem)] lg:max-w-[1400px] lg:grid-cols-2 lg:gap-8 lg:px-8 lg:py-12">
+        {/* One transparent portrait. It comes first on phones and moves right at 1024px. */}
+        <div className="relative isolate mx-auto w-full max-w-[27rem] lg:order-last lg:max-w-none">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-[14%] -z-10 rounded-full bg-gradient-to-r from-glow-cyan/20 via-transparent to-glow-magenta/25 blur-3xl"
+          />
+          <img
+            src={portrait}
+            alt="Bhanu Prakash"
+            width={1254}
+            height={1254}
+            className="block h-auto w-full"
+          />
         </div>
+
+        <motion.div
+          className="min-w-0 space-y-4 text-left sm:space-y-5 lg:space-y-7"
+          initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45 }}
+        >
+          <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1.5 text-xs text-primary sm:px-4 sm:py-2 sm:text-sm">
+            <Sparkles className="h-4 w-4 motion-safe:animate-pulse" aria-hidden="true" />
+            Welcome to my portfolio
+          </div>
+
+          <div className="space-y-3 lg:space-y-4">
+            <h1 className="text-[clamp(1.4rem,7.6vw,3.25rem)] font-bold leading-[1.15] tracking-tight lg:text-[clamp(3.25rem,5.1vw,4.5rem)]">
+              Hi, I'm{' '}
+              <span
+                className="gradient-text pr-[0.08em] text-[1.22em] font-semibold tracking-normal"
+                style={{ fontFamily: '"Dancing Script", "Caveat", cursive' }}
+              >
+                Bhanu Prakash
+              </span>
+            </h1>
+
+            <p className="flex items-center gap-1.5 font-code text-[clamp(0.875rem,4vw,1.125rem)] text-foreground/75 lg:text-2xl">
+              <span className="text-primary" aria-hidden="true">&lt;</span>
+              Full Stack Developer
+              <span className="text-primary" aria-hidden="true">/&gt;</span>
+            </p>
+
+            <p className="max-w-lg text-sm leading-relaxed text-foreground/75 sm:text-base sm:leading-relaxed lg:text-lg lg:leading-relaxed">
+              Passionate about creating elegant solutions to complex problems. I build
+              beautiful, performant, and accessible web applications with modern technologies.
+            </p>
+          </div>
+
+          <ul aria-label="Skills" className="flex flex-wrap gap-2 lg:gap-3">
+            {skills.map((skill) => (
+              <li
+                key={skill}
+                className="rounded-full border border-border bg-muted px-3 py-1.5 text-xs font-medium transition-colors hover:border-primary hover:bg-primary/10 sm:text-sm lg:px-4 lg:py-2"
+              >
+                {skill}
+              </li>
+            ))}
+          </ul>
+
+          <div className="flex flex-wrap gap-2.5 sm:gap-4">
+            <Button asChild size="lg" className="group px-3 text-[13px] min-[370px]:px-5 min-[370px]:text-sm sm:px-8">
+              <Link to="/projects">
+                View Projects
+                <ArrowRight aria-hidden="true" className="motion-safe:transition-transform motion-safe:group-hover:translate-x-1" />
+              </Link>
+            </Button>
+            <Button
+              asChild
+              variant="outline"
+              size="lg"
+              className="border-border bg-background/75 px-3 text-[13px] hover:bg-muted hover:text-foreground min-[370px]:px-5 min-[370px]:text-sm sm:px-8"
+            >
+              {cvUrl ? (
+                <a href={cvUrl} download="Bhanu-Prakash-CV.pdf">
+                  <Download aria-hidden="true" />
+                  Download CV
+                </a>
+              ) : (
+                <Link to="/contact">
+                  <Mail aria-hidden="true" />
+                  Request CV
+                </Link>
+              )}
+            </Button>
+          </div>
+
+          <div className="flex gap-3 lg:gap-4 lg:pt-2">
+            {socialLinks.map(({ icon: Icon, href, label }) => (
+              <a
+                key={label}
+                href={href}
+                aria-label={label}
+                className="grid h-11 w-11 place-items-center rounded-xl border border-border bg-muted text-foreground/75 transition-colors hover:border-primary hover:bg-primary/10 hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+              >
+                <Icon aria-hidden="true" className="h-5 w-5" />
+              </a>
+            ))}
+          </div>
+        </motion.div>
       </div>
     </PageWrapper>
   );
