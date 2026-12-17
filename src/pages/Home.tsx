@@ -137,7 +137,7 @@ function drawOrbit(ctx: CanvasRenderingContext2D, progress: number, front: boole
   ctx.clearRect(0, 0, size, ctx.canvas.height);
   ctx.save();
   ctx.scale(size / 1000, size / 1000);
-  ctx.translate(500, 567);
+  ctx.translate(500, 590);
   ctx.rotate(tilt);
 
   // Fix the band and its thickness in place on both sides of the photo.
