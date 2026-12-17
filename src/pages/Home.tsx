@@ -130,7 +130,7 @@ type Point = { x: number; y: number };
 type Curve = [number, number][];
 
 // Each edge starts with one point, then two controls and an end point per bend.
-// These guides keep the diagonal and the two ends fixed.
+// These paths never depend on time. Only light travels through the glass.
 const backTop: Curve = [
   [77, 988], [36, 810], [366, 609], [610, 555],
   [759, 517], [936, 450], [1040, 460],
@@ -154,254 +154,128 @@ const frontBase: Curve = [
   [1181, 510], [1138, 461], [1040, 460],
 ];
 
-// Measure the path once. Using distance along the centre keeps the current
-// moving smoothly even where the ribbon narrows or turns around the shoulder.
-function sampleFlow(top: Curve, base: Curve) {
-  function cubic(curve: Curve, i: number, t: number, axis: 0 | 1) {
-    const u = 1 - t;
-    return u ** 3 * curve[i][axis] + 3 * u * u * t * curve[i + 1][axis]
-      + 3 * u * t * t * curve[i + 2][axis] + t ** 3 * curve[i + 3][axis];
-  }
-  const points: (Point & { dx: number; dy: number; distance: number })[] = [];
-  let length = 0, lastX = 0, lastY = 0;
-  for (let i = 0; i + 3 < top.length; i += 3) {
-    const steps = Math.ceil(Math.hypot(top[i + 3][0] - top[i][0], top[i + 3][1] - top[i][1]) / 4);
-    for (let j = i ? 1 : 0; j <= steps; j++) {
-      const u = j / steps;
-      const x = cubic(top, i, u, 0), y = cubic(top, i, u, 1);
-      const dx = cubic(base, i, u, 0) - x, dy = cubic(base, i, u, 1) - y;
-      const cx = x + dx * 0.5, cy = y + dy * 0.5;
-      if (points.length) length += Math.hypot(cx - lastX, cy - lastY);
-      points.push({ x, y, dx, dy, distance: length });
-      lastX = cx;
-      lastY = cy;
-    }
-  }
-  return points.map(p => ({ ...p, s: p.distance / length }));
-}
-
-const frontFlow = sampleFlow(frontTop, frontBase);
-const backFlow = sampleFlow(backTop, backBase);
-
-function water(ctx: Context, progress: number, front: boolean) {
-  const path = front ? frontFlow : backFlow;
-  const time = progress * TAU;
-  const count = path.length;
-  const { sin, cos } = Math;
+function glass(ctx: Context, progress: number, front: boolean) {
+  const top = front ? frontTop : backTop;
+  const base = front ? frontBase : backBase;
   const ramp = (colors: string[]) => {
-    const g = ctx.createLinearGradient(70, 0, 1160, 0);
+    const g = ctx.createLinearGradient(72, 0, 1150, 0);
     colors.forEach((c, i) => g.addColorStop(i / (colors.length - 1), c));
     return g;
   };
-  const body = ramp(['#037b92', '#044480', '#0c2579', '#192584', '#55108b', '#90089f']);
-  const surface = ramp(['#3affff', '#00dfff', '#847aff', '#43e7ff', '#975cff', '#ff48f7']);
-  const underside = ramp(['#47ffff', '#168ffe', '#c335ff', '#ff36de', '#f038ff', '#ff2abf']);
-  const pearl = ramp(['#c3ffff', '#38faff', '#dfcaff', '#feafff', '#c5caff', '#fff1ff']);
+  const body = ramp(front
+    ? ['#05b6d0', '#0d6fcc', '#101572', '#3b127e', '#3924a4', '#6c12ad', '#c407ce']
+    : ['#00cbdc', '#143ead', '#4b1096', '#08389d', '#0462ae', '#3e1489', '#c808e5']);
+  const upper = ramp(['#31ffff', '#00eaff', '#7274ff', '#e25cff', '#00cdff', '#b85aff', '#ff40ef']);
+  const lower = ramp(['#16efff', '#00cfff', '#9a50ff', '#ff20d9', '#ff54f4', '#fe11ed', '#ff4ee9']);
+  const rim = ramp(['#bdffff', '#18ffff', '#8276ff', '#ff8cec', '#ffb0ff', '#ff38ff', '#ff88ff']);
 
-  // Long rolling waves with short ripples riding each crest. Widen both
-  // sides around the original centreline so the ring itself never rocks.
-  const drift = new Float32Array(count);
-  const fold = new Float32Array(count);
-  const top = new Float32Array(count);
-  const bottom = new Float32Array(count);
-  for (let i = 0; i < count; i++) {
-    const s = path[i].s;
-    const u = (front ? s : 1 - s) * TAU;
-    const wave = 3.75 * u - 6 * time + 0.7 * sin(1.6 * u - 2 * time);
-    const ripple = 8.1 * u - 13 * time + 1.35 * sin(wave);
-    const taper = Math.min(1, s * 10, (1 - s) * 8);
-    drift[i] = 0.19 * sin(wave) + 0.075 * sin(ripple + 1.3);
-    fold[i] = 0.14 * cos(2.4 * u - 4 * time) + 0.075 * cos(ripple);
-    const swell = taper * (0.083 * sin(wave) + 0.046 * sin(ripple)
-      + 0.017 * cos(2 * ripple + 2 * time));
-    top[i] = -swell;
-    bottom[i] = 1 + swell;
+  // Interpolate between the two edges so all the fine lines follow the same fold.
+  function edge(k: number) {
+    return top.map(([x, y], i) => ({
+      x: x + k * (base[i][0] - x), y: y + k * (base[i][1] - y),
+    }));
   }
-
-  function trace(lane: Float32Array, reverse = false) {
-    for (let j = 0; j < count; j++) {
-      const i = reverse ? count - 1 - j : j;
-      const p = path[i];
-      ctx.lineTo(p.x + lane[i] * p.dx, p.y + lane[i] * p.dy);
+  function trace(points: Point[], reverse = false) {
+    if (reverse) points.reverse();
+    ctx.lineTo(points[0].x, points[0].y);
+    for (let i = 1; i < points.length; i += 3) {
+      const a = points[i], b = points[i + 1], c = points[i + 2];
+      ctx.bezierCurveTo(a.x, a.y, b.x, b.y, c.x, c.y);
     }
   }
-  function outline(a: Float32Array, b: Float32Array) {
+  function outline(a: number, b: number) {
     ctx.beginPath();
-    trace(a);
-    trace(b, true);
+    trace(edge(a));
+    trace(edge(b), true);
     ctx.closePath();
   }
-  function stroke(width: number, ink: CanvasGradient | string, opacity: number) {
+  function band(a: number, b: number, paint: CanvasGradient, alpha: number) {
+    outline(a, b);
+    ctx.fillStyle = paint;
+    ctx.globalAlpha = alpha;
+    ctx.fill();
+  }
+  function line(k: number, width: number, paint: CanvasGradient | string, alpha: number) {
+    ctx.beginPath();
+    trace(edge(k));
     ctx.lineWidth = width;
-    ctx.globalAlpha = opacity;
-    ctx.strokeStyle = ink;
+    ctx.strokeStyle = paint;
+    ctx.globalAlpha = alpha;
     ctx.stroke();
   }
 
   ctx.save();
-  ctx.lineJoin = 'round';
-  for (const border of [top, bottom]) {
-    ctx.beginPath();
-    trace(border);
-    const ink = border === top ? surface : underside;
-    stroke(52, ink, 0.036);
-    stroke(30, ink, 0.07);
-    stroke(15, ink, 0.13);
+  for (const w of [66, 46, 32, 23, 15, 9]) {
+    line(0, w, upper, 0.021);
+    line(1, w, lower, 0.029);
   }
-  outline(top, bottom);
-  ctx.fillStyle = body;
-  ctx.globalAlpha = 0.77;
-  ctx.fill();
-  ctx.save();
-  ctx.clip();
-
-  const lane = new Float32Array(count);
-  const neighbour = new Float32Array(count);
-  // Dark troughs next to a bright crest give the water depth, even on mobile.
-  for (let i = 0; i < count; i++) {
-    const u = (front ? path[i].s : 1 - path[i].s) * TAU;
-    lane[i] = 0.48 + drift[i] + 0.5 * fold[i];
-    neighbour[i] = lane[i] + 0.26 * sin(4.2 * u - 7 * time + 2 * fold[i]);
-  }
-  outline(lane, neighbour);
-  ctx.fillStyle = '#070b36';
-  ctx.globalAlpha = 0.48;
-  ctx.fill();
-
-  // The streams separate and rejoin, creating a moving web of caustics.
+  band(0, 1, body, 0.81);
   ctx.globalCompositeOperation = 'lighter';
-  for (let j = 0; j < 7; j++) {
-    const offset = 0.075 + j * 0.14;
-    for (let i = 0; i < count; i++) {
-      const u = TAU * (front ? path[i].s : 1 - path[i].s);
-      const cross = sin(6.2 * u - 11 * time + 1.3 * j + 5 * drift[i]);
-      const field = drift[i] * cos(j * 0.86) + fold[i] * sin(j * 1.04) + 0.065 * cross;
-      const k = offset + field * (0.45 + 0.8 * sin(offset * Math.PI));
-      lane[i] = top[i] + k * (bottom[i] - top[i]);
-      neighbour[i] = lane[i] + 0.15 * cos(3.4 * u - 5 * time + j + field * 6);
-    }
-    const ink = j < 4 ? surface : underside;
-    outline(lane, neighbour);
-    ctx.fillStyle = ink;
-    ctx.globalAlpha = 0.16;
-    ctx.fill();
-    const strong = j === 1 || j === 5;
-    ctx.beginPath();
-    trace(lane);
-    stroke(strong ? 16 : 9, ink, strong ? 0.19 : 0.085);
-    stroke(strong ? 4.8 : 2, ink, strong ? 0.56 : 0.32);
-    stroke(strong ? 1.75 : 0.9, pearl, strong ? 0.85 : 0.4);
+  for (const width of [0.41, 0.32, 0.25, 0.19, 0.14, 0.1, 0.07, 0.04, 0.025]) {
+    band(0, width, upper, 0.105);
+    band(1 - width, 1, front ? lower : upper, 0.105);
   }
-  // Thin, tapered reflections roll over each wave's leading edge.
-  for (const side of [0, 1]) {
-    for (let i = 0; i < count; i++) {
-      const u = TAU * (front ? path[i].s : 1 - path[i].s);
-      const glint = Math.max(0, cos(5.4 * u - 9 * time + 4 * drift[i] + side * 2));
-      const edge = side ? bottom[i] : top[i];
-      const inward = side ? -1 : 1;
-      lane[i] = edge + inward * (0.09 + 0.035 * sin(11 * u - 17 * time));
-      neighbour[i] = lane[i] + inward * 0.16 * glint ** 3;
-    }
-    outline(lane, neighbour);
-    ctx.fillStyle = pearl;
-    ctx.globalAlpha = 0.72;
-    ctx.fill();
-  }
-  ctx.restore();
-  ctx.globalCompositeOperation = 'lighter';
-  ctx.beginPath();
-  trace(top);
-  stroke(11, surface, 0.37);
-  stroke(4, surface, 0.68);
-  stroke(2, '#efffff', 0.87);
-  ctx.beginPath();
-  trace(bottom);
-  stroke(14, underside, 0.33);
-  stroke(5, underside, 0.62);
-  stroke(2.2, pearl, 0.98);
+  line(0.04, 9, upper, 0.34);
+  line(0, 2.5, upper, 0.9);
+  line(0.076, 1.6, '#f3ffff', 0.79);
+  line(0.15, 1.3, upper, 0.83);
+  line(0.74, 9, lower, 0.12);
+  line(0.86, 2, rim, 0.52);
+  line(1, 6, lower, 0.38);
+  line(1, 2, '#fff5ff', 0.81);
 
-  // Find an exact position and tangent on the strip by distance.
-  function onStream(s: number, k: number) {
-    let lo = 0, hi = count - 1;
-    while (hi - lo > 1) {
-      const mid = (lo + hi) >> 1;
-      if (s < path[mid].s) hi = mid;
-      else lo = mid;
-    }
-    const a = path[lo], b = path[hi];
-    const t = (s - a.s) / (b.s - a.s);
-    const y0 = top[lo] + (bottom[lo] - top[lo]) * k;
-    const y1 = top[hi] + (bottom[hi] - top[hi]) * k;
-    const x = a.x + a.dx * y0, y = a.y + a.dy * y0;
-    const dx = b.x + b.dx * y1 - x, dy = b.y + b.dy * y1 - y;
-    return { x: x + dx * t, y: y + dy * t, angle: Math.atan2(dy, dx) };
+  // A pair of intersecting reflections follows the long axis of the ribbon.
+  const strand = edge(front ? 0.23 : 0.17);
+  const shifts = front
+    ? [0, 9, 35, 25, 10, -15, 7, 0, 24, 22, 14, 0, 0]
+    : [0, 2, 15, 5, -5, 28, 26, 24, 12, 0];
+  strand.forEach((p, i) => { p.y += shifts[i]; });
+  ctx.beginPath();
+  trace(strand);
+  for (const [w, a] of [[23, 0.09], [10, 0.25], [3.3, 0.6], [1.3, 0.81]]) {
+    ctx.lineWidth = w;
+    ctx.globalAlpha = a;
+    ctx.strokeStyle = w < 2 ? '#ffffff' : upper;
+    ctx.stroke();
   }
 
-  // Light refracts along the current instead of flashing across the photo.
-  ctx.save();
-  outline(top, bottom);
+  // Reflected streaks are clipped to the glass, never to the face or hair.
+  outline(0, 1);
   ctx.clip();
-  for (let j = 0; j < 6; j++) {
-    const f = (progress * 2 + j / 6) % 1;
-    const k = 0.5 + 0.35 * sin(3 * time + j * 2.7);
-    const p = onStream(front ? f : 1 - f, k);
+  const lanes = front ? [0.16, 0.74, 0.39, 0.8, 0.14] : [0.14, 0.86, 0.28];
+  lanes.forEach((lane, i) => {
+    const path = edge(lane);
+    const fraction = (progress * 2 + i / lanes.length + (front ? 0.08 : 0.23)) % 1;
+    const t = front ? fraction * 2.86 : 2.65 * (1 - fraction);
+    const start = Math.floor(t) * 3;
+    const [a, b, c, d] = path.slice(start, start + 4);
+    const u = t % 1, v = 1 - u;
+    const axis = (key: keyof Point) => {
+      const p = a[key] * v * v + 2 * b[key] * u * v + c[key] * u * u;
+      const q = b[key] * v * v + 2 * c[key] * u * v + d[key] * u * u;
+      return { value: p * v + q * u, slope: q - p };
+    };
+    const x = axis('x'), y = axis('y');
     ctx.save();
-    ctx.translate(p.x, p.y);
-    ctx.rotate(p.angle);
-    const mix = Math.min(1, Math.max(0, (p.x - 310) / 610));
-    const tint = `${Math.round(255 * mix)},${Math.round(224 - 197 * mix)},255`;
-    for (const [w, h, power] of [[121, 62, 0.53], [87, 17, 0.96], [49, 4, 1]]) {
+    ctx.translate(x.value, y.value);
+    ctx.rotate(Math.atan2(y.slope, x.slope));
+    ctx.globalAlpha = Math.min(1, 10 * fraction, 10 * (1 - fraction)) * (front ? 1 : 0.65);
+    const rgb = x.value < 325 || (lane < 0.25 && x.value < 890) ? '0,240,255' : '255,17,218';
+    for (const [w, h, opacity] of [[174, 67, 0.5], [115, 23, 0.85], [69, 6, 1]]) {
       ctx.save();
       ctx.scale(w, h);
       const light = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
       light.addColorStop(0, '#ffffff');
-      light.addColorStop(0.12, '#ffffffce');
-      light.addColorStop(0.49, `rgba(${tint},0.7)`);
-      light.addColorStop(1, `rgba(${tint},0)`);
-      ctx.globalAlpha = Math.min(1, f * 12, (1 - f) * 10) * power * (front ? 1 : 0.7);
+      light.addColorStop(0.17, '#ffffffb0');
+      light.addColorStop(0.45, `rgba(${rgb},0.64)`);
+      light.addColorStop(1, `rgba(${rgb},0)`);
+      ctx.globalAlpha *= opacity;
       ctx.fillStyle = light;
       ctx.fillRect(-1, -1, 2, 2);
       ctx.restore();
     }
     ctx.restore();
-  }
-  ctx.restore();
-
-  // Tiny bubbles follow different currents. A few beads lift off the
-  // surface and follow a short ballistic arc back into the water.
-  for (let i = 0; i < (front ? 58 : 33); i++) {
-    const seed = i * 0.618034;
-    const f = (progress * (i % 4 === 0 ? 1 : 2) + seed) % 1;
-    const air = i % 5 === 1;
-    const age = (progress * 7 + seed * 3) % 1;
-    const k = air ? 0.015 : 0.48 + 0.34 * sin(i * 3.4 + 2 * time);
-    const p = onStream(front ? f : 1 - f, k);
-    const jump = air ? 4 * age * (1 - age) : 0;
-    const r = 1.5 + 4.2 * cos(13 * seed) ** 4 + 2.4 * jump;
-    const x = p.x + sin(p.angle) * 24 * jump;
-    const y = p.y - (22 + 26 * sin(i) ** 2) * jump;
-    ctx.globalAlpha = Math.min(1, 12 * f, 12 * (1 - f)) * (air ? jump : 0.65);
-    if (air) {
-      // Small spray trails the larger drops, following shorter arcs.
-      ctx.fillStyle = pearl;
-      for (let j = 1; j <= 3; j++) {
-        ctx.beginPath();
-        ctx.arc(x - j * (4 + 2 * jump), y + 6 * j * jump, r * 0.42 / j, 0, TAU);
-        ctx.fill();
-      }
-    }
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, TAU);
-    ctx.fillStyle = x < 600 ? '#00d9ff59' : '#df27ff59';
-    ctx.fill();
-    ctx.lineWidth = air ? 1.7 : 1.2;
-    ctx.strokeStyle = pearl;
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(x - 0.29 * r, y - 0.32 * r, 0.36 * r, 0, TAU);
-    ctx.fillStyle = '#ffffff';
-    ctx.fill();
-  }
+  });
   ctx.restore();
 
   // Feather the overlapping tips without casting light toward the head.
@@ -544,7 +418,7 @@ function drawOrbit(ctx: Context, progress: number, front: boolean) {
   ctx.save();
   ctx.scale(size / SIDE, size / SIDE);
   if (front) drawJacket(ctx, progress * TAU);
-  water(ctx, progress, front);
+  glass(ctx, progress, front);
   ctx.restore();
 }
 
