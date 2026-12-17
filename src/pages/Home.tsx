@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { PortraitLayers } from '@/components/AnimatedBackground';
 import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight, Download, Github, Linkedin, Mail, Sparkles, Twitter } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -29,7 +29,16 @@ const Home = () => {
   return (
     <PageWrapper className="!min-h-0 !pt-16">
       <div className="container mx-auto grid max-w-2xl items-center gap-4 px-4 pb-9 pt-2 sm:gap-6 sm:px-6 lg:min-h-[calc(100svh-8.5rem)] lg:max-w-[1400px] lg:grid-cols-2 lg:gap-8 lg:px-8 lg:py-12">
-        <NeonPortrait />
+        <PortraitLayers drawOrbit={drawOrbit}>
+          <img
+            src={portrait}
+            alt="Bhanu Prakash"
+            width={1254}
+            height={1254}
+            className="relative mx-auto block h-auto w-[90%]"
+            style={{ maskImage: 'radial-gradient(ellipse 78% 95% at 50% 5%, black 80%, transparent 100%)' }}
+          />
+        </PortraitLayers>
 
         <motion.div
           className="min-w-0 space-y-4 text-left sm:space-y-5 lg:space-y-7"
@@ -122,7 +131,6 @@ const Home = () => {
 };
 
 // One complete tilt cycle. The highlights travel around the ring three times.
-const LOOP_MS = 9600;
 const TAU = Math.PI * 2;
 
 function drawOrbit(ctx: CanvasRenderingContext2D, progress: number, front: boolean) {
@@ -134,7 +142,6 @@ function drawOrbit(ctx: CanvasRenderingContext2D, progress: number, front: boole
   const last = first + PI;
   const size = ctx.canvas.width;
 
-  ctx.clearRect(0, 0, size, ctx.canvas.height);
   ctx.save();
   ctx.scale(size / 1000, size / 1000);
   ctx.translate(500, 567 + 12 * sin(phase * 2));
@@ -269,83 +276,6 @@ function drawOrbit(ctx: CanvasRenderingContext2D, progress: number, front: boole
     ctx.fill();
   }
   ctx.restore();
-}
-
-function NeonPortrait() {
-  const back = useRef<HTMLCanvasElement>(null);
-  const front = useRef<HTMLCanvasElement>(null);
-  const reduced = useReducedMotion();
-
-  useEffect(() => {
-    const behind = back.current?.getContext('2d');
-    const ahead = front.current?.getContext('2d');
-    if (!behind || !ahead) return;
-
-    let frame = 0;
-    let visible = true;
-    let elapsed = 0;
-    let previous = 0;
-
-    const paint = () => {
-      const progress = (elapsed % LOOP_MS) / LOOP_MS;
-      drawOrbit(behind, progress, false);
-      drawOrbit(ahead, progress, true);
-    };
-
-    const resize = () => {
-      const pixels = Math.min(1254, Math.ceil(ahead.canvas.clientWidth * window.devicePixelRatio));
-      for (const { canvas } of [behind, ahead]) {
-        canvas.width = pixels;
-        canvas.height = Math.round(pixels * 0.9);
-      }
-      paint();
-    };
-
-    const tick = (now: number) => {
-      elapsed += previous ? now - previous : 0;
-      previous = now;
-      paint();
-      frame = requestAnimationFrame(tick);
-    };
-
-    const sync = () => {
-      cancelAnimationFrame(frame);
-      previous = 0;
-      if (!reduced && visible && !document.hidden) frame = requestAnimationFrame(tick);
-    };
-
-    const sizeObserver = new ResizeObserver(resize);
-    const inView = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-      sync();
-    });
-    resize();
-    sizeObserver.observe(ahead.canvas);
-    inView.observe(ahead.canvas);
-    document.addEventListener('visibilitychange', sync);
-    return () => {
-      cancelAnimationFrame(frame);
-      sizeObserver.disconnect();
-      inView.disconnect();
-      document.removeEventListener('visibilitychange', sync);
-    };
-  }, [reduced]);
-
-  const layer = 'pointer-events-none absolute inset-0 h-full w-full';
-  return (
-    <div className="relative isolate mx-auto w-full max-w-[27rem] lg:order-last lg:max-w-none">
-      <div aria-hidden="true" className="absolute inset-[14%] -z-10 rounded-full bg-gradient-to-r from-glow-cyan/20 via-transparent to-glow-magenta/25 blur-3xl" />
-      <canvas ref={back} className={layer} aria-hidden="true" />
-      <img
-        src={portrait}
-        alt="Bhanu Prakash"
-        width={1254}
-        height={1254}
-        className="relative mx-auto block h-auto w-[90%]"
-      />
-      <canvas ref={front} className={layer} aria-hidden="true" />
-    </div>
-  );
 }
 
 export default Home;
