@@ -137,7 +137,7 @@ function drawOrbit(ctx: CanvasRenderingContext2D, progress: number, front: boole
   ctx.clearRect(0, 0, size, ctx.canvas.height);
   ctx.save();
   ctx.scale(size / 1000, size / 1000);
-  ctx.translate(500, 610);
+  ctx.translate(500, 650);
   ctx.rotate(tilt);
 
   // Fix the band and its thickness in place on both sides of the photo.
@@ -271,6 +271,16 @@ function drawOrbit(ctx: CanvasRenderingContext2D, progress: number, front: boole
   ctx.restore();
 }
 
+// Follow the rounded jacket edge at any size. Leave both ring canvases unmasked.
+const portraitFade = `radial-gradient(
+  ellipse 100% 62% at 50% 36%,
+  #000 68%,
+  rgba(0, 0, 0, 0.92) 74%,
+  rgba(0, 0, 0, 0.5) 84%,
+  rgba(0, 0, 0, 0.08) 94%,
+  transparent 100%
+)`;
+
 function NeonPortrait() {
   const back = useRef<HTMLCanvasElement>(null);
   const front = useRef<HTMLCanvasElement>(null);
@@ -342,6 +352,7 @@ function NeonPortrait() {
         width={1254}
         height={1254}
         className="relative mx-auto block h-auto w-[90%]"
+        style={{ WebkitMaskImage: portraitFade, maskImage: portraitFade }}
       />
       <canvas ref={front} className={layer} aria-hidden="true" />
     </div>
