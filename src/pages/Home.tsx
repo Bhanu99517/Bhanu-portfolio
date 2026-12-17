@@ -121,15 +121,15 @@ const Home = () => {
   );
 };
 
-// One complete tilt cycle. The highlights travel around the ring three times.
+// The glass stays at a fixed angle while the reflections rotate inside it.
 const LOOP_MS = 9600;
 const TAU = Math.PI * 2;
 
 function drawOrbit(ctx: CanvasRenderingContext2D, progress: number, front: boolean) {
   const phase = TAU * progress;
   const { cos, sin, PI } = Math;
-  const pitch = 0.305 + 0.069 * sin(phase);
-  const tilt = -0.055 - 0.353 * cos(phase);
+  const pitch = 0.305;
+  const tilt = -10 * PI / 180; // Left lower, right slightly higher.
   const first = front ? 0 : PI;
   const last = first + PI;
   const size = ctx.canvas.width;
@@ -137,15 +137,15 @@ function drawOrbit(ctx: CanvasRenderingContext2D, progress: number, front: boole
   ctx.clearRect(0, 0, size, ctx.canvas.height);
   ctx.save();
   ctx.scale(size / 1000, size / 1000);
-  ctx.translate(500, 567 + 12 * sin(phase * 2));
+  ctx.translate(500, 567);
   ctx.rotate(tilt);
 
-  // Project a slowly tilting circle. A glass band twists around its centreline.
+  // Fix the band and its thickness in place on both sides of the photo.
   function point(angle: number, lane = 0) {
     const depth = sin(angle);
     const scale = 1 / (1 - depth * 0.064);
-    const twist = sin(3 * angle + 3 * phase);
-    const lift = 21 + 8 * twist + 5 * cos(angle - phase);
+    const twist = sin(3 * angle);
+    const lift = 21 + 8 * twist + 5 * cos(angle);
     return {
       x: (466 + lane * 11) * cos(angle) * scale,
       y: (466 * pitch * depth + lane * (lift + 10 * depth)) * scale,
@@ -210,7 +210,7 @@ function drawOrbit(ctx: CanvasRenderingContext2D, progress: number, front: boole
   // Curved caustics inside the glass.
   const prism = gradient(['#00eaff33', '#0bbfff93', '#00ffff', '#ff28ee', '#fc99ff', '#c65aff66']);
   const filament = (angle: number) =>
-    0.78 * sin(3 * angle + 4 * phase) + 0.14 * cos(8 * angle + 9 * phase);
+    0.78 * sin(3 * (angle + phase)) + 0.14 * cos(8 * (angle + phase));
   line(filament, 27, prism, 0.105);
   line(filament, 12, prism, 0.24);
   line(filament, 4, prism, 0.53);
